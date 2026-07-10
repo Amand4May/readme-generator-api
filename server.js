@@ -12,6 +12,14 @@ app.use(express.json());
 // Inicializa o Gemini com a sua chave secreta
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
+fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${process.env.GEMINI_API_KEY}`)
+  .then(res => res.json())
+  .then(data => {
+    const modelos = data.models?.map(m => m.name).filter(nome => nome.includes('gemini')) || data;
+    console.log("👉 Modelos liberados para sua chave:", modelos);
+  })
+  .catch(err => console.error("Erro ao buscar modelos:", err));
+
 app.post('/api/generate', async (req, res) => {
   try {
     // Recebe os dados que vieram do formulário do frontend
@@ -37,7 +45,7 @@ app.post('/api/generate', async (req, res) => {
     `;
 
     // Escolhe o modelo mais rápido e eficiente do Gemini
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
     
     // Faz a chamada para a IA
     const result = await model.generateContent(prompt);
