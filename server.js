@@ -152,22 +152,46 @@ function scoreChunk(queryTokens, chunk) {
 
   let score = 0
 
+  // 1. Pontuação base por palavras-chave da busca (Nome do projeto, tecnologias digitadas)
   for (const token of queryTokens) {
-    if (chunkTokens.has(token)) {
-      score += 2
-    }
-
-    if (normalizedContent.includes(token)) {
-      score += 1
-    }
+    if (chunkTokens.has(token)) score += 2
+    if (normalizedContent.includes(token)) score += 1
   }
 
-  if (chunk.path.toLowerCase().includes('readme')) {
-    score += 2
+  // 2. Isolar apenas o nome do arquivo
+  const normalizedPath = chunk.path.toLowerCase().replace(/\\/g, '/')
+  const baseName = path.posix.basename(normalizedPath)
+
+  // 3. PESO MÁXIMO: Arquivos de dependências (O coração de qualquer ecossistema)
+  if (baseName.match(/^(package\.json|requirements\.txt|pyproject\.toml|pom\.xml|gemfile)$/)) {
+    score += 15 
+  }
+  
+  if (baseName.includes('readme')) score += 5
+
+  // 4. Boost Geral de Código-fonte (Agora abraçando Python, Java, Go, etc.)
+  if (baseName.match(/\.(js|jsx|ts|tsx|py|java|go|rb|php|c|cpp)$/)) {
+    score += 3
   }
 
-  if (chunk.path.toLowerCase().includes('package.json')) {
-    score += 2
+  // 5. RADAR ESTRUTURAL: Buscar arquivos principais que ditam a lógica
+  const coreKeywords = ['main', 'app', 'index', 'server', 'core', 'config', 'setup']
+  if (coreKeywords.some(kw => baseName.includes(kw))) {
+    score += 8
+  }
+
+  // 6. RADAR DE IA E NEGÓCIOS: Buscar integrações avançadas (como o projeto da sua amiga)
+  const advancedKeywords = ['llm', 'ai', 'rag', 'chain', 'groq', 'openai', 'bot', 'service', 'api']
+  if (advancedKeywords.some(kw => baseName.includes(kw))) {
+    score += 10
+  }
+
+  // 7. PENALIDADE SEVERA: Lixo, logs e arquivos de trava (Não gastar os tokens da IA com isso)
+  if (baseName.match(/^(package-lock\.json|yarn\.lock|poetry\.lock|pnpm-lock\.yaml)$/)) {
+    score -= 50
+  }
+  if (baseName.match(/\.(log|csv|sqlite|db)$/)) {
+    score -= 50
   }
 
   return score
@@ -182,7 +206,9 @@ function selectRelevantChunks(files, query, limit = 8) {
       score: scoreChunk(queryTokens, chunk),
     }))
     .sort((left, right) => right.score - left.score)
-    .filter((chunk) => chunk.score > 0)
+    // Removemos o filtro ".filter((chunk) => chunk.score > 0)"
+    // Assim, se o nome do projeto não for encontrado, os arquivos de código
+    // (que ganharam +3 de boost) ainda serão enviados para a IA.
     .slice(0, limit)
 }
 
@@ -204,28 +230,65 @@ function buildPrompt({ nome, descricao, tecnologias, modo, files, selectedChunks
 
   if (modo === 'rag') {
     return `
-Você é um especialista em documentação de projetos.
-Gere um README.md profissional em português do Brasil usando apenas o contexto recuperado do projeto.
-Retorne somente Markdown, sem explicações extras e sem bloco de código cercando o resultado.
+Você é um Engenheiro de Software sênior documentando projetos técnicos.
+Gere um README.md profissional em português.
+
+REGRAS RÍGIDAS E ABSOLUTAS:
+1. NÃO imprima os colchetes [...]. Substitua-os exclusivamente pelo texto exigido.
+2. NÃO invente dependências ou bibliotecas. 
+3. TRAVA DE ECOSSISTEMA: Nunca misture ecossistemas. Se o projeto for Python, é ESTRITAMENTE PROIBIDO mencionar NPM, Node.js ou package.json. Se for Node.js, não mencione Pip ou Python.
+4. Analise o propósito REAL do sistema. Se houver arquivos de Inteligência Artificial ou LLMs, destaque isso como o núcleo do projeto, não reduza a um simples sistema de cadastro.
 
 Nome do projeto: ${nome}
+Resumo da estrutura: ${fileTree}
+Contexto recuperado (RAG): ${retrievedContext}
 
-Resumo da estrutura encontrada no ZIP:
-${fileTree}
+Use EXATAMENTE este template abaixo para gerar a resposta:
 
-Contexto recuperado pelo RAG:
-${retrievedContext}
+# ${nome} | [Uma única frase resumindo o objetivo principal do projeto]
 
-Requisitos do README:
-- Título forte com o nome do projeto.
-- Seção Sobre explicando o que o projeto faz com base nos arquivos analisados.
-- Seção Funcionalidades com bullets objetivos.
-- Seção Estrutura do projeto resumindo a arquitetura.
-- Seção Tecnologias detectadas.
-- Seção Como instalar e executar, inferindo scripts e comandos quando possível.
-- Seção Variáveis de ambiente se houver indícios no projeto.
-- Seção Contribuição e Licença.
-- Linguagem clara, prática e natural.
+[1 parágrafo descrevendo o projeto com base na inteligência e arquitetura principal lida no código]
+
+## Equipe e Desenvolvedores
+* [Nome do autor original ou usuário do GitHub encontrado no código. Se não encontrar, escreva "Autor não identificado"]
+
+## Tecnologias Principais
+[Liste em bullets APENAS as linguagens e frameworks base reais extraídos dos arquivos]
+
+### Bibliotecas e Ferramentas
+[Liste em bullets APENAS os pacotes auxiliares reais encontrados nos arquivos de configuração, como requirements.txt ou package.json]
+
+## Funcionalidades
+[Liste em bullets o que o sistema faz, priorizando as funções mais complexas e integrações encontradas]
+
+## Estrutura do Projeto
+\`\`\`text
+[Substitua pela árvore de arquivos principais lida do ZIP]
+\`\`\`
+
+## Instalação e Execução
+1. Clone o repositório:
+\`\`\`bash
+git clone [URL do repositório se encontrada no código, ou insira uma URL genérica no formato https://github.com/usuario/repo]
+\`\`\`
+2. Entre na pasta:
+\`\`\`bash
+cd [Nome da pasta raiz do projeto]
+\`\`\`
+3. Instale as dependências:
+\`\`\`bash
+[Comando real de instalação condizente com o ecossistema, ex: pip install -r requirements.txt OU npm install]
+\`\`\`
+4. Execute:
+\`\`\`bash
+[Comando real de execução condizente com o ecossistema]
+\`\`\`
+
+## Variáveis de Ambiente
+[Liste as variáveis de ambiente exigidas lidas no código. Se não houver, escreva "Não aplicável"]
+
+---
+© 2026 ${nome}. Todos os direitos reservados.
 `
   }
 
@@ -279,6 +342,9 @@ app.post('/api/generate', upload.single('arquivoZip'), async (req, res) => {
       files,
       selectedChunks,
     })
+
+    // COLOQUE O TESTE DE FOGO AQUI:
+    console.log("CHUNKS ENVIADOS PARA A IA:", selectedChunks.map(c => c.path));
 
     const response = await groq.chat.completions.create({
       model: 'llama-3.1-8b-instant',
