@@ -376,5 +376,5 @@ app.post('/api/generate', upload.single('arquivoZip'), async (req, res) => {
 const PORT = process.env.PORT || 3000
 
 app.listen(PORT, () => {
-  console.log(`Servidor da API rodando na porta ${PORT} com Groq + RAG 🚀`)
+  console.log(`Servidor da API rodando na porta ${PORT}`)
 })
