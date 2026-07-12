@@ -343,7 +343,6 @@ app.post('/api/generate', upload.single('arquivoZip'), async (req, res) => {
       selectedChunks,
     })
 
-    // COLOQUE O TESTE DE FOGO AQUI:
     console.log("CHUNKS ENVIADOS PARA A IA:", selectedChunks.map(c => c.path));
 
     const response = await groq.chat.completions.create({
