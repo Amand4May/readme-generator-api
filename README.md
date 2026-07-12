@@ -3,7 +3,7 @@
 O README IA generator é um sistema de geração de documentação automática que utiliza inteligência artificial para criar READMEs profissionais em português do Brasil com base no contexto recuperado de projetos. O sistema é capaz de analisar arquivos de texto e gerar documentação completa com informações sobre o projeto, incluindo título, descrição, tecnologias, funcionalidades e licença.
 
 ## Equipe e Desenvolvedores
-* Autor não identificado
+* @Amand4May
 
 ## Tecnologias Principais
 * Node.js
